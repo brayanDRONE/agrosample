@@ -77,7 +77,7 @@ function SdpValidationAppContent() {
           <div className="sdp-validation-container">
             <div className="sdp-validation-header">
               <span className="sdp-kicker">SAG-USA</span>
-              <h1>Validación de SDP</h1>
+              <h1>Validación de SDP USA</h1>
               <p>Cargue el Excel para cruzar sus registros con los sitios de producción aprobados.</p>
             </div>
 

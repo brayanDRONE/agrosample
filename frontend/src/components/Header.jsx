@@ -57,11 +57,12 @@ function Header() {
               </div>
             </div>
             <div className="nav-dropdown">
-              <button type="button" className={`nav-pill${pathname === '/validacion-sdp' || pathname === '/validacion-cereza-china' ? ' active' : ''}`}>
+              <button type="button" className={`nav-pill${pathname === '/validacion-sdp' || pathname === '/validacion-sdp-mexico' || pathname === '/validacion-cereza-china' ? ' active' : ''}`}>
                 Validaciones <span className="nav-caret" aria-hidden="true">⌄</span>
               </button>
               <div className="nav-menu">
-                <button type="button" onClick={() => navigate('/validacion-sdp')}>Validación de SDP</button>
+                <button type="button" onClick={() => navigate('/validacion-sdp')}>Validación de SDP USA</button>
+                <button type="button" onClick={() => navigate('/validacion-sdp-mexico')}>Validación de SDP México</button>
                 <button type="button" onClick={() => navigate('/validacion-cereza-china')}>Cereza para China</button>
               </div>
             </div>

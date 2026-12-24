@@ -12,6 +12,7 @@ from http.cookiejar import CookieJar
 logger = logging.getLogger(__name__)
 
 SAG_SDP_URL = 'https://sispusa.sag.gob.cl/pubsber/reporteSDPver3.asp'
+SAG_MEXICO_SDP_URL = 'https://sispmex.sag.gob.cl/pubsber/reporteSDP.asp'
 
 
 class _TableParser(HTMLParser):
@@ -154,4 +155,109 @@ class SagSdpService:
             return {'status': 'NOT_FOUND', 'sdp_consultado': normalized_sdp, 'datos': None}
 
         logger.info('[SAG] Resultado: FOUND para %s', normalized_sdp)
+        return {'status': 'FOUND', 'sdp_consultado': normalized_sdp, 'datos': data}
+
+
+def _parse_mexico_sag_row(row):
+    if len(row) < 5:
+        return None
+
+    combined = ' '.join(row)
+    code_match = re.search(r'(?<!\d)(\d{5,})(?!\d)', row[0])
+    sdp_match = re.search(r'SDP\s*:\s*(.+)$', row[0], re.IGNORECASE)
+    if not code_match or not sdp_match:
+        return None
+
+    authorized = row[1].strip().upper() if len(row) > 1 else ''
+    species_variety = row[2].strip() if len(row) > 2 else ''
+    category = ''
+    species_variety = re.sub(r'\s+-\s+.*$', '', species_variety).strip()
+    category_match = re.search(
+        r'Clasific.{0,20}:\s*(No\s+muestreado|Excluido|C\*|A|B|C)',
+        combined,
+        re.IGNORECASE,
+    )
+    if category_match:
+        category = category_match.group(1).strip()
+
+    species, separator, variety = species_variety.partition('.')
+    comuna = row[3].strip() if len(row) > 3 else ''
+    region_match = re.search(r'\d+', row[4]) if len(row) > 4 else None
+
+    return {
+        'codigo_sag': code_match.group(1),
+        'sdp': sdp_match.group(1).strip(),
+        'productor': '',
+        'muestreo_lote': authorized == 'SI',
+        'autorizado_muestreo_lote': authorized,
+        'especie': species.strip(),
+        'variedad': variety.strip() if separator else '',
+        'especie_variedad': species_variety,
+        'categoria': category,
+        'comuna': comuna,
+        'region': int(region_match.group(0)) if region_match else None,
+        'fecha_registro': row[5].strip() if len(row) > 5 else '',
+        'raw_row': row,
+        'raw_match': combined,
+    }
+
+
+def parse_mexico_sag_sdp_html(html):
+    parser = _TableParser()
+    parser.feed(html or '')
+    for row in parser.rows:
+        parsed = _parse_mexico_sag_row(row)
+        if parsed:
+            return parsed
+    return None
+
+
+class SagSdpMexicoService:
+    def __init__(self, timeout=15, session=None):
+        self.timeout = timeout
+        self.session = session or build_opener(HTTPCookieProcessor(CookieJar()))
+
+    def query(self, sdp):
+        normalized_sdp = str(sdp or '').strip()
+        if not normalized_sdp or not normalized_sdp.isdigit():
+            return {'status': 'INVALID_REQUEST', 'sdp_consultado': normalized_sdp, 'datos': None}
+
+        logger.info('[SAG-MEXICO] Codigo consultado: %s', normalized_sdp)
+        payload = {
+            'BRIDREGION': '0',
+            'BCODSAG': normalized_sdp,
+            'BRCODSAG': 'Buscar',
+            'BRMUESTREO': '99',
+            'BRIDCOMUNA': '0',
+            'BRESTADO': '99',
+            'BNOMSDP': '',
+            'RUT': '',
+        }
+
+        try:
+            request = Request(
+                SAG_MEXICO_SDP_URL,
+                data=urlencode(payload).encode('ascii'),
+                headers={
+                    'Accept': 'text/html,application/xhtml+xml',
+                    'User-Agent': 'SIF-Digital-SAG/1.0',
+                },
+                method='POST',
+            )
+            with self.session.open(request, timeout=self.timeout) as response:
+                charset = response.headers.get_content_charset() if hasattr(response.headers, 'get_content_charset') else None
+                html = response.read().decode(charset or 'iso-8859-1')
+        except TimeoutError:
+            logger.warning('[SAG-MEXICO] Resultado: TIMEOUT para %s', normalized_sdp)
+            return {'status': 'TIMEOUT', 'sdp_consultado': normalized_sdp, 'datos': None}
+        except (HTTPError, URLError, OSError):
+            logger.exception('[SAG-MEXICO] Resultado: UNAVAILABLE para %s', normalized_sdp)
+            return {'status': 'UNAVAILABLE', 'sdp_consultado': normalized_sdp, 'datos': None}
+
+        data = parse_mexico_sag_sdp_html(html)
+        if not data:
+            logger.info('[SAG-MEXICO] Resultado: NOT_FOUND para %s', normalized_sdp)
+            return {'status': 'NOT_FOUND', 'sdp_consultado': normalized_sdp, 'datos': None}
+
+        logger.info('[SAG-MEXICO] Resultado: FOUND para %s', normalized_sdp)
         return {'status': 'FOUND', 'sdp_consultado': normalized_sdp, 'datos': data}

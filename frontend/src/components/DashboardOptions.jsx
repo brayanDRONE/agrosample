@@ -59,10 +59,18 @@ const OPTIONS = [
   {
     key: 'sdp',
     path: '/validacion-sdp',
-    title: 'Validación de SDP',
+    title: 'Validación de SDP USA',
     text: 'Carga tu packing list, valida todos los SDP del lote y obtén un resumen con reporte en PDF.',
     image: sdpImg,
     alt: 'Resumen de validación de SDP'
+  },
+  {
+    key: 'sdp-mexico',
+    path: '/validacion-sdp-mexico',
+    title: 'Validación de SDP México',
+    text: 'Carga tu packing list y valida los SDP contra el registro SAG México con fecha y cajas.',
+    image: sdpImg,
+    alt: 'Resumen de validación de SDP México'
   },
   {
     key: 'cereza',

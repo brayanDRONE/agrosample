@@ -70,6 +70,16 @@
 .sdp-status { display: inline-block; padding: 4px 7px; border-radius: 4px; font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
 .sdp-status.valid { background: #d1fae5; color: #065f46; }
 .sdp-status.invalid { background: #fee2e2; color: #991b1b; }
+.sdp-table-wrap td input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  color: #243b53;
+  background: #fff;
+}
 
 @media (max-width: 700px) {
   .sdp-validation-container { padding: 24px 14px 40px; }

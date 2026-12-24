@@ -55,6 +55,9 @@ OPTIONAL_ALIASES = {
         'fecha produccion', 'fec produccion', 'fecha elaboracion', 'fec elaboracion',
         'fec inspec', 'fec inspeccion', 'fecha inspeccion', 'fec mov', 'fecha mov'
     ),
+    'variedad_agronomica': (
+        'variedad agronomica', 'variedad agron mica', 'variedad real', 'variedadreal'
+    ),
 }
 
 
@@ -214,6 +217,14 @@ def parse_sdp_workbook(file_object):
                     record['cajas'] = normalize_cajas_value(val)
                 else:
                     record['cajas'] = 0
+
+                if 'variedad_agronomica' in optional_columns:
+                    va_idx = optional_columns['variedad_agronomica']
+                    record['variedad_agronomica'] = normalize_value(
+                        values_row[va_idx] if va_idx < len(values_row) else None
+                    )
+                else:
+                    record['variedad_agronomica'] = ''
 
                 record['hoja'] = worksheet.title
                 record['fila_excel'] = row_number
