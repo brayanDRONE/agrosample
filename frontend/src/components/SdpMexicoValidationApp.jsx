@@ -119,6 +119,10 @@ function SdpMexicoValidationAppContent() {
 
                 <div className="sdp-summary-grid">
                   <div><strong>{report.summary.total}</strong><span>Registros</span></div>
+                  <div>
+                    <strong>{report.results.reduce((total, result) => total + result.cajas, 0)}</strong>
+                    <span>Total de cajas</span>
+                  </div>
                 </div>
 
                 <div className="sdp-table-wrap">

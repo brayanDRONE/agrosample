@@ -179,6 +179,12 @@ def _build_summary_pdf(results, numero_lote):
         [Paragraph(str(cell), body_style) for cell in row]
         for row in table_data[1:]
     ]
+    total_cajas = sum(result['cajas'] for result in results)
+    wrapped_data.append([
+        Paragraph('TOTAL DE CAJAS', header_style),
+        *([''] * (len(headers) - 2)),
+        Paragraph(str(total_cajas), header_style),
+    ])
     table = Table(
         wrapped_data,
         colWidths=[width / sum(widths) * table_width for width in widths],
@@ -196,6 +202,8 @@ def _build_summary_pdf(results, numero_lote):
         ('GRID', (0, 0), (-1, -1), 0.6, colors.black),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f3f4f6')]),
+        ('SPAN', (0, -1), (-2, -1)),
+        ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#e5e7eb')),
     ]))
     elements.append(table)
     document.build(elements)

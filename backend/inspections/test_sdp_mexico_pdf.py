@@ -32,10 +32,20 @@ class SdpMexicoPdfTests(SimpleTestCase):
                 self.assertEqual(cells[0][0], 'CSG')
                 self.assertEqual(cells[0][-1], 'Cajas')
                 for row in cells[1:]:
+                    if row[0] == 'TOTAL DE CAJAS':
+                        self.assertEqual(row[-1], '42480')
+                        continue
                     self.assertEqual(row[0], '3176511')
                     self.assertEqual(row[6], 'MAGIC PEARL')
                     self.assertEqual(row[8], '19/12/2026')
                     self.assertEqual(row[9], '944')
+            self.assertEqual(pdf.pages[-1].find_tables()[0].extract()[-1][-1], '42480')
+
+    def test_pdf_shows_zero_total_when_there_are_no_results(self):
+        with pdfplumber.open(BytesIO(_build_summary_pdf([], '1'))) as pdf:
+            row = pdf.pages[-1].find_tables()[0].extract()[-1]
+        self.assertEqual(row[0], 'TOTAL DE CAJAS')
+        self.assertEqual(row[-1], '0')
 
     def test_pdf_displays_variety_without_species(self):
         sag = parse_mexico_sag_sdp_html(
@@ -60,3 +70,14 @@ class SdpMexicoPdfTests(SimpleTestCase):
             text = '\n'.join(page.extract_text() or '' for page in pdf.pages)
         self.assertIn('NE 308', text)
         self.assertNotIn('NECTARIN', text)
+
+    def test_pdf_sums_distinct_box_counts(self):
+        row = {
+            'csg': '123', 'sdp': '456', 'provincia': 'P', 'comuna': 'C',
+            'variedad_comercial': 'V', 'cajas': 184,
+        }
+        results = [row, {**row, 'cajas': 1045}, {**row, 'cajas': 0}]
+        with pdfplumber.open(BytesIO(_build_summary_pdf(results, '1'))) as pdf:
+            total = pdf.pages[-1].find_tables()[0].extract()[-1]
+        self.assertEqual(total[0], 'TOTAL DE CAJAS')
+        self.assertEqual(total[-1], '1229')
