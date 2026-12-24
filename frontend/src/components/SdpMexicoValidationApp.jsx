@@ -77,7 +77,7 @@ function SdpMexicoValidationAppContent() {
             <div className="sdp-validation-header">
               <span className="sdp-kicker">SAG-MEXICO</span>
               <h1>Validación de SDP México</h1>
-              <p>Cargue el Excel para cruzar sus registros con el sitio de producción SAG México.</p>
+              <p>Cargue el Excel para comparar la variedad agronómica con las variedades registradas en SAG México.</p>
             </div>
 
             <form className="sdp-upload-panel" onSubmit={handleSubmit}>
@@ -150,7 +150,15 @@ function SdpMexicoValidationAppContent() {
                           <td>{result.comuna}</td>
                           <td>{result.variedad_agronomica || '-'}</td>
                           <td>{result.variedad_comercial}</td>
-                          <td>{result.datos_sag?.variedad || '-'}</td>
+                          <td>
+                            {result.datos_sag?.variedad || '-'}
+                            {result.comparacion?.variedad_agronomica === false && (
+                              <div>
+                                <span className="sdp-status invalid">Variedad no coincide</span>
+                                <div>{result.diferencias.find((difference) => difference.startsWith('Variedad no coincide'))}</div>
+                              </div>
+                            )}
+                          </td>
                           <td>
                             <input
                               type="text"

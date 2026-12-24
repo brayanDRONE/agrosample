@@ -56,6 +56,9 @@ def _merge_excel_rows(rows):
             'provincia': ', '.join(unique_values('provincia')),
             'comuna': ', '.join(unique_values('comuna')),
             'variedad_agronomica': ', '.join(unique_values('variedad_agronomica')),
+            'variedades_agronomicas': list(dict.fromkeys(
+                str(row.get('variedad_agronomica', '') or '').strip() for row in group_rows
+            )),
             'variedad_comercial': ', '.join(unique_values('variedad_rotulada')),
             'sdp': group_rows[0]['sdp'],
             'fecha': group_rows[0].get('fecha', '') or '-',
@@ -84,27 +87,44 @@ def _compare_row(row, sag_result):
     if not comuna_match:
         differences.append(f"Comuna Excel '{row['comuna']}' vs SAG Mexico '{data['comuna']}'")
 
-    sag_variety = _normalize_compact(data['variedad'])
-    commercial_variety = _normalize_compact(row['variedad_comercial'])
-    variety_match = bool(commercial_variety) and (
-        commercial_variety == sag_variety or commercial_variety in sag_variety
-    )
+    sag_varieties = data.get('variedades') or [
+        {'variedad': data.get('variedad', ''), 'categoria': data.get('categoria', '')}
+    ]
+    varieties_by_name = {}
+    for item in sag_varieties:
+        normalized = _normalize_compact(item['variedad'])
+        if normalized:
+            varieties_by_name.setdefault(normalized, []).append(item)
+    excel_varieties = row.get('variedades_agronomicas', [row.get('variedad_agronomica', '')])
+    unmatched = [
+        value for value in excel_varieties
+        if not _normalize_compact(value) or _normalize_compact(value) not in varieties_by_name
+    ]
+    variety_match = bool(excel_varieties) and not unmatched
     if not variety_match:
         differences.append(
-            f"Variedad comercial Excel '{row['variedad_comercial']}' vs SAG Mexico '{data['variedad']}'"
+            "Variedad no coincide: "
+            + ', '.join(f"'{value}'" if value else '(sin variedad agronomica)' for value in unmatched)
+            + f" vs SAG Mexico '{data['variedad']}'"
         )
 
     if not data['muestreo_lote']:
         differences.append('SAG Mexico no autoriza muestreo')
 
+    categories = list(dict.fromkeys(
+        item['categoria']
+        for value in excel_varieties
+        for item in varieties_by_name.get(_normalize_compact(value), [])
+        if item.get('categoria')
+    ))
     return {
         **row,
         'sag_status': 'FOUND',
         'datos_sag': {key: value for key, value in data.items() if key not in {'raw_row', 'raw_match'}},
-        'categoria': data.get('categoria', ''),
+        'categoria': ', '.join(categories),
         'comparacion': {
             'comuna': comuna_match,
-            'variedad_comercial': variety_match,
+            'variedad_agronomica': variety_match,
             'muestreo_lote': data['muestreo_lote'],
         },
         'cumple': data['muestreo_lote'] and comuna_match and variety_match,
@@ -161,6 +181,9 @@ def _build_summary_pdf(results, numero_lote):
 
     for result in results:
         sag = result.get('datos_sag') or {}
+        sag_variety = sag.get('variedad', '')
+        if result.get('comparacion', {}).get('variedad_agronomica') is False:
+            sag_variety = f'{sag_variety}<br/>Variedad no coincide'
         row = [
             result['csg'],
             result['sdp'],
@@ -168,8 +191,8 @@ def _build_summary_pdf(results, numero_lote):
             result['comuna'],
             result.get('variedad_agronomica', ''),
             result['variedad_comercial'],
-            sag.get('variedad', ''),
-            result.get('categoria', '') or sag.get('categoria', ''),
+            sag_variety,
+            result.get('categoria', sag.get('categoria', '')),
             result.get('fecha', '') or '-',
             str(result.get('cajas', 0)),
         ]

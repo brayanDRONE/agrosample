@@ -169,18 +169,23 @@ def _parse_mexico_sag_row(row):
         return None
 
     authorized = row[1].strip().upper() if len(row) > 1 else ''
-    species_variety = row[2].strip() if len(row) > 2 else ''
-    category = ''
-    species_variety = re.sub(r'\s+-\s+.*$', '', species_variety).strip()
-    category_match = re.search(
-        r'Clasific.{0,20}:\s*(No\s+muestreado|Excluido|C\*|A|B|C)',
-        combined,
+    variety_text = row[2].strip()
+    variety_matches = re.finditer(
+        r'(?:^|\s)([^\s.]+)\.\s*(.*?)\s*-\s*Clasific[^:]*:\s*'
+        r'(No\s+muestreado|Excluido|C\*|A|B|C)(?=\s|$)',
+        variety_text,
         re.IGNORECASE,
     )
-    if category_match:
-        category = category_match.group(1).strip()
-
+    varieties = [
+        {'especie': match.group(1).strip(), 'variedad': match.group(2).strip(),
+         'categoria': match.group(3).strip()}
+        for match in variety_matches
+    ]
+    species_variety = re.sub(r'\s+-\s+.*$', '', variety_text).strip()
     species, separator, variety = species_variety.partition('.')
+    if not varieties and separator:
+        varieties = [{'especie': species.strip(), 'variedad': variety.strip(), 'categoria': ''}]
+    category = varieties[0]['categoria'] if varieties else ''
     comuna = row[3].strip() if len(row) > 3 else ''
     region_match = re.search(r'\d+', row[4]) if len(row) > 4 else None
 
@@ -191,7 +196,8 @@ def _parse_mexico_sag_row(row):
         'muestreo_lote': authorized == 'SI',
         'autorizado_muestreo_lote': authorized,
         'especie': species.strip(),
-        'variedad': variety.strip() if separator else '',
+        'variedad': ', '.join(item['variedad'] for item in varieties),
+        'variedades': varieties,
         'especie_variedad': species_variety,
         'categoria': category,
         'comuna': comuna,
