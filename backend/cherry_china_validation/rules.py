@@ -17,16 +17,24 @@ def includes_china(country_text):
     return bool(re.search(r'\bCHINA\b', normalize_text(country_text)))
 
 
+def campaign_is_current(value):
+    text = re.sub(
+        r'(ADDITIONAL CONDITIONAL FORMATTING|FORMATO CONDICIONAL ADICIONAL).*$',
+        '',
+        normalize_text(value),
+    ).strip()
+    if text in {'SI', 'YES', 'TRUE', '1'}:
+        return True
+    if text in {'NO', 'FALSE', '0'}:
+        return False
+    return None
+
+
 def summarize_campaign_rows(rows):
     campaigns = []
     seen = set()
     for row in rows:
-        current_text = re.sub(
-            r'(ADDITIONAL CONDITIONAL FORMATTING|FORMATO CONDICIONAL ADICIONAL).*$',
-            '',
-            normalize_text(row.get('current')),
-        ).strip()
-        current = current_text in {'SI', 'YES', 'TRUE', '1'}
+        current = campaign_is_current(row.get('current'))
         country = str(row.get('country') or '').strip()
         if not current or not includes_china(country):
             continue

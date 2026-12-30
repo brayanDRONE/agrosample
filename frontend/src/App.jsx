@@ -16,6 +16,7 @@ import BatchDescriptionApp from './components/BatchDescriptionApp';
 import SdpValidationApp from './components/SdpValidationApp';
 import SdpMexicoValidationApp from './components/SdpMexicoValidationApp';
 import CherryChinaValidationApp from './components/CherryChinaValidationApp';
+import StoneFruitValidationApp from './components/StoneFruitValidationApp';
 import DispatchFlatFileApp from './components/DispatchFlatFileApp';
 import DispatchPdfUploadApp from './components/DispatchPdfUploadApp';
 import LandingPage from './pages/LandingPage';
@@ -146,6 +147,11 @@ function AppRoutes() {
             <CherryChinaValidationApp />
           </ProtectedRoute>
         }
+      />
+
+      <Route
+        path="/validacion-carozo"
+        element={<ProtectedRoute><StoneFruitValidationApp /></ProtectedRoute>}
       />
 
       {/* Ruta protegida para el módulo de despacho con carga de PDF */}

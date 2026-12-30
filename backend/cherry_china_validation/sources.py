@@ -101,7 +101,7 @@ def _source_failure(name, message='La fuente no pudo verificarse desde el servid
     return {'name': name, 'status': 'unavailable', 'message': message}
 
 
-def _query_sra(page, code):
+def _query_sra(page, code, species_parser=parse_cherry_species):
     page.goto(SRA_SEARCH_URL, wait_until='domcontentloaded', timeout=30000)
     page.locator('#buscaPorTip2').check()
     page.get_by_role('textbox').fill(code)
@@ -119,7 +119,7 @@ def _query_sra(page, code):
     match = None
     for row in rows:
         cells = row.locator('td').all_inner_texts()
-        if cells and cells[0].strip().startswith(code):
+        if cells and re.match(rf'^{re.escape(code)}(?:\s|$|\()', cells[0].strip()):
             match = [cell.strip() for cell in cells]
             break
     if not match:
@@ -135,7 +135,7 @@ def _query_sra(page, code):
 
     status_text = _normal(match[0])
     species_lines = page.get_by_role('row').filter(has_text=re.compile(rf'\b{re.escape(code)}\b')).first.locator('td').nth(3).locator('li').all_text_contents()
-    species, varieties = parse_cherry_species(species_lines)
+    species, varieties = species_parser(species_lines)
 
     return {
         'found': True,
@@ -216,7 +216,16 @@ def _query_mosca_tab(page, report_url, code, tab_name):
     return {'found': summary['found'], 'current': summary['current'], 'campaigns': summary['campaigns']}
 
 
+def _load_descolgados_env():
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(Path(settings.BASE_DIR).parent / '.env', override=False)
+    except ImportError:
+        pass
+
+
 def _login_descolgados(page):
+    _load_descolgados_env()
     username = os.getenv('DESCOLGADOS_USERNAME', '').strip()
     password = os.getenv('DESCOLGADOS_PASSWORD', '')
     if not username or not password:
@@ -235,7 +244,7 @@ def _login_descolgados(page):
     return True
 
 
-def _query_descolgados(page, csg):
+def _query_descolgados_rows(page, csg):
     if not _login_descolgados(page):
         return None
     params = urlencode({
@@ -253,19 +262,48 @@ def _query_descolgados(page, csg):
         raise RuntimeError('Descolgados respondió con error HTTP.')
     page.get_by_text('LISTADO DE DETECCIONES TEMPORADA', exact=False).wait_for(timeout=15000)
     if page.get_by_text('NO SE ENCONTRARON REGISTROS', exact=False).count() > 0:
-        return summarize_descolgados([], csg)
+        return []
+    selector = page.get_by_role('combobox').first
+    selector.wait_for(timeout=15000)
+    if selector.input_value() != 'ALL':
+        with page.expect_navigation(wait_until='domcontentloaded', timeout=30000) as navigation:
+            selector.select_option(label='TODOS LOS REGISTROS')
+        response = navigation.value
+        if response is None or response.status >= 400:
+            raise RuntimeError('No fue posible obtener todos los registros de Descolgados.')
+    page.get_by_text('LISTADO DE DETECCIONES TEMPORADA', exact=False).wait_for(timeout=15000)
+    if page.get_by_role('combobox').first.input_value() != 'ALL':
+        raise RuntimeError('No se pudieron cargar todos los registros de Descolgados.')
     headers = [header.strip() for header in page.get_by_role('cell').all_text_contents()]
     header_text = ' '.join(headers)
-    if 'Nombre Especie' not in header_text or 'País a Descolgar' not in header_text:
+    if any(name not in header_text for name in ('Nombre Especie', 'País a Descolgar', 'Tipo Exclusión')):
         raise RuntimeError('La tabla de Descolgados no contiene las columnas esperadas.')
 
+    pager = page.get_by_role('cell', name=re.compile(r'^REGISTROS\s+\d+\s+a\s+\d+\s+DE\s+\d+$', re.I)).first
+    pager_text = pager.inner_text(timeout=15000)
+    match = re.fullmatch(r'REGISTROS\s+(\d+)\s+a\s+(\d+)\s+DE\s+(\d+)', pager_text.strip(), re.I)
+    if not match or int(match.group(1)) != 1 or match.group(2) != match.group(3):
+        raise RuntimeError('No se pudo verificar que el listado de Descolgados esté completo.')
+
+    header = page.get_by_role('row', name=re.compile(r'^Folio\s+Nombre Exportador')).first
+    table = header.locator('xpath=ancestor::table[1]')
     data = []
-    for row in page.get_by_role('row').all():
-        cells = [cell.strip() for cell in row.locator('td').all_inner_texts()]
-        if len(cells) < 13 or cells[5].strip() != csg:
+    record_count = 0
+    for row in table.locator('tr').all():
+        cells = [cell.strip() for cell in row.locator(':scope > td').all_inner_texts()]
+        if len(cells) != 14 or not re.fullmatch(r'\d+', cells[0]):
             continue
-        data.append(map_descolgados_cells(cells))
-    return summarize_descolgados(data, csg)
+        record_count += 1
+        if cells[5].strip() == csg:
+            data.append(map_descolgados_cells(cells))
+    if record_count != int(match.group(3)):
+        raise RuntimeError('El listado de Descolgados contiene filas incompletas.')
+    return data
+
+
+def _query_descolgados(page, csg):
+    rows = _query_descolgados_rows(page, csg)
+    return None if rows is None else summarize_descolgados(rows, csg)
 
 
 def map_descolgados_cells(cells):
@@ -276,6 +314,7 @@ def map_descolgados_cells(cells):
         'country_detected': cells[10],
         'country_to_remove': cells[11],
         'pest': cells[12],
+        'exclusion_type': cells[13] if len(cells) > 13 else '',
     }
 
 
@@ -324,11 +363,7 @@ def _query_chinaport(page, code):
 
 
 def _run_single_cherry_china_check(csg='', csp='', csps=None, context=None, pages=None):
-    try:
-        from dotenv import load_dotenv
-        load_dotenv(Path(settings.BASE_DIR).parent / '.env', override=False)
-    except ImportError:
-        pass
+    _load_descolgados_env()
 
     csp_codes = list(dict.fromkeys(str(code).strip() for code in (csps if csps is not None else ([csp] if csp else [])) if str(code).strip()))
     results = {

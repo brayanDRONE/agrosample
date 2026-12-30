@@ -12,6 +12,7 @@ import muestreoImg from '../images/dash-muestreo.jpg';
 import planillaImg from '../images/dash-planilla.jpg';
 import sdpImg from '../images/dash-sdp.jpg';
 import cerezaImg from '../images/dash-cereza.jpg';
+import carozoImg from '../images/durazno.jpg';
 import './DashboardOptions.css';
 
 const ICONS = {
@@ -79,6 +80,14 @@ const OPTIONS = [
     text: 'Consulta múltiples CSG y CSP en las páginas del SAG y verifica el cumplimiento de tus productores y establecimientos.',
     image: cerezaImg,
     alt: 'Cerezas con gotas de agua'
+  },
+  {
+    key: 'cereza',
+    path: '/validacion-carozo',
+    title: 'Validación carozos',
+    text: 'Consulta uno o más CSG de carozo en las cinco fuentes oficiales.',
+    image: carozoImg,
+    alt: 'Duraznos en la rama'
   }
 ];
 
@@ -119,7 +128,7 @@ function DashboardOptionsContent() {
             <div className="options-grid">
               {OPTIONS.map((option) => (
                 <div
-                  key={option.key}
+                  key={option.path}
                   className={`option-card ${option.key}-card`}
                   onClick={() => navigate(option.path)}
                   role="button"

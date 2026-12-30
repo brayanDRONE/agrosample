@@ -78,3 +78,18 @@ class CherryChinaReport(models.Model):
     def __str__(self):
         csgs = ', '.join(self.csgs or []) or self.csg or '-'
         return f'Informe {self.id} · CSG {csgs} · CSP {self.csp or "-"}'
+
+
+class StoneFruitQuery(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    plan_usage = models.OneToOneField(
+        'inspections.PlanUsage', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='stone_fruit_query',
+    )
+    csgs = models.JSONField(default=list)
+    status = models.CharField(max_length=12, choices=CherryChinaReport.STATUS_CHOICES, default='QUEUED')
+    results = models.JSONField(default=list)
+    error_message = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)

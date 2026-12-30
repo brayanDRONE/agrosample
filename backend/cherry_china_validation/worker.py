@@ -24,12 +24,15 @@ def claim_next_report():
     ).values_list('plan_usage__establishment_id', flat=True).distinct()
     for plan in EstablishmentPlan.objects.filter(establishment_id__in=stale_establishments):
         plan_summary(plan)
-    CherryChinaReport.objects.filter(
+    expired = CherryChinaReport.objects.filter(
         plan_usage__isnull=True, status='PROCESSING', started_at__lt=cutoff,
-    ).update(
-        status='FAILED', error_message='La consulta excedió el tiempo de espera. Inténtalo nuevamente.',
-        completed_at=timezone.now(),
     )
+    # Un UPDATE sin filas igual bloquea SQLite, y el worker pasa por aquí cada 2 segundos.
+    if expired.exists():
+        expired.update(
+            status='FAILED', error_message='La consulta excedió el tiempo de espera. Inténtalo nuevamente.',
+            completed_at=timezone.now(),
+        )
     with transaction.atomic():
         report = (
             CherryChinaReport.objects.select_for_update(skip_locked=True)

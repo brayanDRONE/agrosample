@@ -49,7 +49,7 @@ def _active_usages(plan, now):
 
 
 def _recover_china_reports(plan, now):
-    from cherry_china_validation.models import CherryChinaReport
+    from cherry_china_validation.models import CherryChinaReport, StoneFruitQuery
 
     stale = CherryChinaReport.objects.select_for_update().filter(
         plan_usage__establishment_id=plan.establishment_id,
@@ -67,6 +67,18 @@ def _recover_china_reports(plan, now):
             report.error_message = 'La consulta excedió el tiempo de espera. Inténtalo nuevamente.'
         report.completed_at = now
         report.save(update_fields=['status', 'error_message', 'completed_at'])
+    stale_queries = StoneFruitQuery.objects.select_for_update().filter(
+        plan_usage__establishment_id=plan.establishment_id,
+    ).filter(
+        Q(status='QUEUED', created_at__lt=now - timedelta(hours=1)) |
+        Q(status='PROCESSING', started_at__lt=now - timedelta(hours=1))
+    )
+    for query in stale_queries:
+        finish_usage(query.plan_usage, False)
+        query.status = 'FAILED'
+        query.error_message = 'La consulta excedió el tiempo de espera. Inténtalo nuevamente.'
+        query.completed_at = now
+        query.save(update_fields=['status', 'error_message', 'completed_at'])
 
 
 @transaction.atomic

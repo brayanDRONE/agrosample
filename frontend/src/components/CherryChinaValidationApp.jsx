@@ -21,7 +21,7 @@ function CheckRow({ label, value }) {
   );
 }
 
-function MiniIconButton({ label, icon, onClick, disabled }) {
+export function MiniIconButton({ label, icon, onClick, disabled }) {
   return (
     <button
       className="china-icon-button"
@@ -39,6 +39,10 @@ function MiniIconButton({ label, icon, onClick, disabled }) {
       ) : icon === 'delete' ? (
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+        </svg>
+      ) : icon === 'cancel' ? (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
         </svg>
       ) : (
         <svg viewBox="0 0 24 24" aria-hidden="true">

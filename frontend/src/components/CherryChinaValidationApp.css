@@ -252,6 +252,32 @@
   margin: 0 0 14px;
 }
 
+.stone-source {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--gray-200);
+  border-left: 4px solid #087b65;
+  border-radius: 8px;
+  background: var(--gray-50, #f8fbf9);
+}
+
+.stone-source h4 {
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--gray-200);
+  color: #087b65;
+}
+
+.stone-source > p,
+.stone-source > div {
+  margin: 6px 0 0;
+}
+
+.stone-source > .china-detail-list + .china-detail-list {
+  padding-top: 10px;
+  border-top: 1px dashed var(--gray-300);
+}
+
 .china-result-location {
   display: inline-block;
   margin-left: 10px;
@@ -349,4 +375,21 @@
 
 .china-result-card h3 {
   color: var(--brand-green-dark);
+}
+
+.china-result-card.stone-card {
+  overflow: hidden;
+  border-color: #b9dccb;
+  background: #eaf6ef;
+}
+
+.china-result-card.stone-card h3 {
+  margin: -18px -18px 4px;
+  padding: 14px 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #008a45 0%, #003d2b 100%);
+}
+
+.stone-card .stone-source {
+  background: #fff;
 }

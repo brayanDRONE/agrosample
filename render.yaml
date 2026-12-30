@@ -31,7 +31,7 @@ services:
       - key: DESCOLGADOS_PASSWORD
         sync: false
 
-  # Worker serial para informes Chromium de cereza China (requiere plan pago de Background Worker).
+  # Worker serial para consultas Chromium de cereza China y carozo (requiere plan pago de Background Worker).
   - type: worker
     name: agrosample-cherry-china-worker
     runtime: python
